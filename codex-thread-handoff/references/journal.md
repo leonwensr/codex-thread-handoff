@@ -29,7 +29,7 @@ Python 3.9+ 标准库。脚本不连接 Codex，不读聊天，不发送，不�
 
 - `intent` 为 draft、hold、resume 时只报告相应模式，不预约。now 为拟现在发送。safe 仅在已完成隐私与必要性核查后为 true。conflict 为是否有阻塞本次交接的未裁定冲突。可以在不代替用户判断的前提下交接“待裁定”本身。
 - 项目和主题用稳定键。两端格式为 hostId:threadId。items 输入本次完整、最小必要快照，键不能随措辞变化。类型可选 fact、decision、proposal、open、boundary、resource。所有要交接的结论、资料路径、许可范围说明、继续条件都要纳入条目。evidence 是脱敏证据位置。日期和查询时刻记入台账，避免无关变动造成伪增量。
-- 版本 rev 为正整数。hash 是对 items 按键排序、UTF-8、无多余空格、保留 Unicode 字面量的 JSON 计算 SHA-256。文本空格、类型及证据位置变化可能影响摘要。文件需区分版本时，把文件摘要放入对应条目。
+- 版本 rev 和远端基准 observed.rev 都须为正整数。布尔值 `true`、浮点数 `1.0` 和字符串 `"1"` 均不能代替整数 `1`。hash 是对 items 按键排序、UTF-8、无多余空格、保留 Unicode 字面量的 JSON 计算 SHA-256。文本空格、类型及证据位置变化可能影响摘要。文件需区分版本时，把文件摘要放入对应条目。
 - observed 取核验过的远端基准。确认无历史时填 empty。已发现本次交接重复可填 duplicate。后续用对象 `{"rev":1,"hash":"已确认的完整摘要"}`，不得把当前候选版冒充上一版。历史缺失或不可访问时不填。回执与描述对应但缺版本信息时先核对完整文本，无法复原则暂停。仅当已知旧交接完整快照和原轮次时，才可按下文迁移。
 - 更新时提交完整新快照，撤销键从 items 移出，并在 withdraw 中逐项提供依据，例如 `{"opening":"用户决定 D2 取消此建议"}`。缺键不自动撤销。全量撤销仍需保留说明停止沿用的 boundary。新版默认返回 DELTA 的 add、change、withdraw。明确要全文才传 full=true，FULL 或 RESEND 的 add 存整个快照。重发同一已确认版使用 resend=true，须新授权。回退以新版本登记，并说明替代关系。
 - 反馈用 kind=feedback、parent=原交接编号，互换来源和目标，current 为原收件方，核实 verified_target 为原来源。需共用台账、原件已 ACK，另核反馈基准，首次反馈为独立的第 1 版。以单独授权发回，重复反馈不会自动循环。

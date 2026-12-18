@@ -72,6 +72,13 @@ def envelope(row):
 def good_rev(value):
     return type(value) is int and value > 0
 
+def matches_base(observed, expected):
+    if expected is None:
+        return observed == 'empty'
+    # Python equates True and 1.0 with 1, but neither is a revision.
+    return (isinstance(observed, dict) and good_rev(observed.get('rev'))
+            and observed == expected)
+
 def good_route(p):
     return (all(text(p.get(k)) for k in ROUTE[:-1]) and endpoint(p['source'])
             and endpoint(p['target']) and p['source'] != p['target']
@@ -223,7 +230,7 @@ def plan(db, q):
     if q.get('observed') == 'duplicate':
         return result('ALREADY_PRESENT')
     prior = {'rev':base['rev'],'hash':base['hash']} if base else None
-    if q.get('observed') != (prior or 'empty'):
+    if not matches_base(q.get('observed'), prior):
         return result('BASE_MISMATCH')
     if rows and rev < max(r['rev'] for r in rows):
         return result('STALE')
@@ -270,7 +277,7 @@ def import_ack(db, q):
     # Anchor a pre-journal receipt, never reconstruct an approval or a send.
     if (q.get('intent')!='import' or q.get('kind')!='memo' or q.get('confirmed') is not True
         or not text(q.get('turn')) or not text(q.get('evidence'))
-        or q.get('observed')!={'rev':q.get('rev'),'hash':digest(q.get('items'))}):
+        or not matches_base(q.get('observed'), {'rev':q.get('rev'),'hash':digest(q.get('items'))})):
         return result('NEED_PROOF')
     records=latest(db)
     if any(r['target']==q['target'] and r.get('turn')==q['turn'] for r in records.values()):

@@ -1,6 +1,6 @@
 # Codex 跨对话项目交接
 
-**codex-thread-handoff · v0.2.1**　|　中文 Skill　|　Python 3.9+ 标准库　|　[MIT](LICENSE)
+**codex-thread-handoff · v0.2.2**　|　中文 Skill　|　Python 3.9+ 标准库　|　[MIT](LICENSE)
 
 把一个对话里已经决定的事、仍需讨论的问题和下一步行动，整理给另一个 Codex 对话。适合把研究结论交给执行对话，或把执行结果带回研究对话。
 
@@ -10,7 +10,7 @@
 
 ## 下载与安装
 
-1. 从本仓库的 **Releases** 下载 `codex-thread-handoff-v0.2.1.zip`。也可以通过 **Code → Download ZIP** 下载整个源码包。
+1. 从本仓库的 **Releases** 下载 `codex-thread-handoff-v0.2.2.zip`。也可以通过 **Code → Download ZIP** 下载整个源码包。
 2. 解压后选择含有 `SKILL.md` 的 `codex-thread-handoff` 文件夹。请勿把整份源码目录或测试文件当作 Skill 安装。
 3. 可以直接请 Codex 安装本地副本。把下面提示中的路径换成自己的解压路径。
 
