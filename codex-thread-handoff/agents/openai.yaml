@@ -1,0 +1,4 @@
+interface:
+  display_name: "跨对话项目交接"
+  short_description: "按版本整理交接和反馈，核对目标、重复记录与收件回执，支持只起草"
+  default_prompt: "用 $codex-thread-handoff 整理本次项目交接，区分决定和建议，检查与上次确认版本的差异，先给我看草稿。"
