@@ -1,0 +1,72 @@
+name: Verify and release patches
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: public-patch
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'leonwensr/codex-thread-handoff' && github.repository_id == '1501485634' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      tag: ${{ steps.gate.outputs.tag }}
+      digest: ${{ steps.gate.outputs.digest }}
+    steps:
+      - name: Check the exact public commit
+        run: |
+          git clone --quiet --no-checkout "https://github.com/$GITHUB_REPOSITORY.git" .
+          git checkout --quiet --detach "$GITHUB_SHA"
+      - id: gate
+        name: Verify patch scope and package
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(python3 -I -B .github/patch.py verify "$BEFORE")
+          if [[ "$tag" != 'tag=' ]]; then
+            prior=$(git show "$BEFORE:codex-thread-handoff/SKILL.md" | awk -F'"' '/^  version:/ {print "v" $2}')
+            test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')" = "$prior"
+          fi
+          echo "$tag" >> "$GITHUB_OUTPUT"
+          digest=$(python3 -I -B .github/patch.py package "$RUNNER_TEMP")
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Installation ZIP SHA-256 $digest"
+      - name: Run offline regression suites
+        run: python3 -B .github/patch.py tests
+  release:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+      EXPECTED: ${{ needs.check.outputs.digest }}
+    steps:
+      - name: Rebuild the verified archive without credentials
+        run: |
+          set -euo pipefail
+          git clone --quiet --no-checkout "https://github.com/$GITHUB_REPOSITORY.git" .
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          git checkout --quiet --detach "$GITHUB_SHA"
+          test "$(python3 -I -B .github/patch.py package "$RUNNER_TEMP")" = "$EXPECTED"
+          git log -1 --format=%s | cut -d' ' -f3- > "$RUNNER_TEMP/notes.md"
+          printf '\n[中文安装说明](https://github.com/%s#readme)\n\n安装包 SHA-256 `%s`\n' "$GITHUB_REPOSITORY" "$EXPECTED" >> "$RUNNER_TEMP/notes.md"
+      - name: Publish once and verify the public download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote --tags origin "refs/tags/$TAG")"
+          asset="codex-thread-handoff-$TAG.zip"
+          gh release create "$TAG" "$RUNNER_TEMP/$asset" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Codex 跨对话项目交接 $TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          curl -fsSL --retry 3 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$asset" -o "$RUNNER_TEMP/download.zip"
+          echo "$EXPECTED  $RUNNER_TEMP/download.zip" | sha256sum -c -
